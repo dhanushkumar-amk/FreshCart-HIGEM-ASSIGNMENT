@@ -107,7 +107,11 @@ export async function adminResource(
         });
       case "orders":
         return db.order.findMany({
-          include: { lines: true },
+          include: {
+            lines: true,
+            events: { orderBy: { createdAt: "asc" } },
+            user: { select: { name: true, email: true } },
+          },
           orderBy: { createdAt: "desc" },
           take: 100,
         });
