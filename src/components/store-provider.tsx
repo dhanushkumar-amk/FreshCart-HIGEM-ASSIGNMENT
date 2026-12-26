@@ -8,6 +8,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { Toaster, toast } from "sonner";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { SessionProvider, useSession } from "next-auth/react";
@@ -99,7 +100,11 @@ function StoreProvider({
   const [account, setAccount] = useState<CartResponse | null>(null),
     [budget, setBudgetValue] = useState(0),
     [busy, setBusy] = useState(false),
-    [message, notify] = useState("");
+    [message, setMessage] = useState("");
+  const notify = useCallback((msg: string) => {
+    setMessage(msg);
+    if (msg) toast(msg);
+  }, []);
   const authenticated = status === "authenticated";
   useEffect(() => {
     void useGuest.persist.rehydrate();
@@ -152,7 +157,7 @@ function StoreProvider({
     return () => {
       active = false;
     };
-  }, [status, session?.user?.id]);
+  }, [status, session?.user?.id, notify]);
   const lines = authenticated ? (account?.lines ?? []) : guest.lines;
   const coupon = authenticated
     ? (account?.coupon ?? null)
@@ -319,17 +324,9 @@ function StoreProvider({
       }}
     >
       {children}
-      <div
-        role="status"
-        aria-live="polite"
-        className={message ? "toast" : "sr-only"}
-      >
+      <Toaster position="top-right" richColors closeButton />
+      <div role="status" aria-live="polite" className="sr-only">
         {message}
-        {message && (
-          <button aria-label="Dismiss message" onClick={() => notify("")}>
-            ×
-          </button>
-        )}
       </div>
     </Context.Provider>
   );

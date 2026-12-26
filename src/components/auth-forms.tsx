@@ -127,7 +127,7 @@ export function AuthForm({
     >
       <Card className="w-full max-w-md border-border bg-white shadow-sm">
         <CardHeader className="space-y-2 pb-4">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 grid place-items-center mb-1">
+          <div className="w-10 h-10 rounded-xl bg-[#f0f9f1] border border-[#c6e9ca] text-[#0c831f] grid place-items-center mb-1">
             <Leaf size={20} />
           </div>
           <CardTitle className="text-2xl font-bold tracking-tight text-slate-900">
@@ -140,8 +140,8 @@ export function AuthForm({
 
         <CardContent className="space-y-4">
           {registered && (
-            <Alert className="border-emerald-200 bg-emerald-50 text-emerald-900">
-              <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+            <Alert className="border-[#c6e9ca] bg-[#f0f9f1] text-[#0a6c19]">
+              <CheckCircle2 className="h-4 w-4 text-[#0c831f]" />
               <AlertDescription>
                 Account created. Sign in below to continue.
               </AlertDescription>
@@ -191,7 +191,7 @@ export function AuthForm({
                   {mode === "login" && (
                     <Link
                       href="/forgot-password"
-                      className="text-xs font-medium text-emerald-700 hover:text-emerald-800 hover:underline"
+                      className="text-xs font-medium text-[#0c831f] hover:underline"
                     >
                       Forgot password?
                     </Link>
@@ -250,7 +250,7 @@ export function AuthForm({
               New to FreshCart?{" "}
               <Link
                 href="/register"
-                className="font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+                className="font-semibold text-[#0c831f] hover:underline"
               >
                 Create an account
               </Link>
@@ -258,7 +258,7 @@ export function AuthForm({
           ) : (
             <Link
               href="/login"
-              className="font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+              className="font-semibold text-[#0c831f] hover:underline"
             >
               Back to sign in
             </Link>

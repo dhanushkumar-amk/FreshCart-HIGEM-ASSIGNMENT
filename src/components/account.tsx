@@ -55,7 +55,7 @@ export function LoginRequired() {
     <div className="container py-16 flex justify-center">
       <Card className="w-full max-w-md text-center border-border bg-white shadow-xs">
         <CardHeader className="space-y-2">
-          <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 grid place-items-center mx-auto mb-1">
+          <div className="w-11 h-11 rounded-xl bg-[#f0f9f1] border border-[#c6e9ca] text-[#0c831f] grid place-items-center mx-auto mb-1">
             <User size={20} />
           </div>
           <CardTitle className="text-xl">Sign in to your account</CardTitle>
@@ -135,7 +135,7 @@ export function AddressBook({
       <CardHeader className="pb-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 grid place-items-center">
+            <div className="w-9 h-9 rounded-lg bg-[#f0f9f1] text-[#0c831f] grid place-items-center">
               <MapPin size={18} />
             </div>
             <div>
@@ -373,7 +373,7 @@ export function Account() {
                 className="flex items-center justify-between rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors"
               >
                 <span className="inline-flex items-center gap-2.5">
-                  <ShoppingBag size={16} className="text-emerald-600" /> Order history
+                  <ShoppingBag size={16} className="text-[#0c831f]" /> Order history
                 </span>
                 <ArrowRight size={15} className="text-slate-400" />
               </Link>
@@ -398,7 +398,7 @@ export function Account() {
               {role === "ADMIN" && (
                 <Link
                   href="/admin"
-                  className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50/60 px-3.5 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-100/70 transition-colors"
+                  className="flex items-center justify-between rounded-lg border border-[#c6e9ca] bg-[#f0f9f1] px-3.5 py-2.5 text-sm font-semibold text-[#0c831f] hover:bg-[#e1f5e3] transition-colors"
                 >
                   <span className="inline-flex items-center gap-2.5">
                     <ShieldCheck size={16} /> Store administration

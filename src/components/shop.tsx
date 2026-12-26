@@ -6,8 +6,8 @@ import { useState } from "react";
 import {
   ArrowRight,
   Plus,
+  Minus,
   Heart,
-  Leaf,
   ChefHat,
   Wallet,
   ShoppingBasket,
@@ -20,26 +20,23 @@ import {
   CupSoda,
   Sandwich,
   SprayCan,
+  Search,
+  X,
+  Check,
+  Sparkles,
 } from "lucide-react";
 import { useStore } from "./store-provider";
-import { Button } from "./ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "./ui/card";
-import { Badge } from "./ui/badge";
-import { Input } from "./ui/input";
-import { Label } from "./ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
-import { Separator } from "./ui/separator";
 import { price, type Product } from "@/lib/domain";
 import { money } from "@/lib/utils";
 import { api } from "@/lib/api";
-export function ProductImage({ product }: { product: Product }) {
+
+export function ProductImage({
+  product,
+  className = "",
+}: {
+  product: Product;
+  className?: string;
+}) {
   return (
     <img
       ref={(node) => {
@@ -49,9 +46,9 @@ export function ProductImage({ product }: { product: Product }) {
       src={product.imagePath}
       alt={product.name}
       width={320}
-      height={260}
+      height={240}
       loading="lazy"
-      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+      className={`h-full w-full object-cover ${className}`}
       onError={(e) => {
         e.currentTarget.onerror = null;
         e.currentTarget.src = "/products/fallback.svg";
@@ -59,6 +56,7 @@ export function ProductImage({ product }: { product: Product }) {
     />
   );
 }
+
 export function ProductCard({ product: p }: { product: Product }) {
   const s = useStore(),
     { data: session } = useSession(),
@@ -66,66 +64,72 @@ export function ProductCard({ product: p }: { product: Product }) {
   const [packId, setPack] = useState(p.variants[0]?.id);
   const pack = p.variants.find((v) => v.id === packId);
   const catName = s.categories.find((c) => c.id === p.categoryId)?.name;
+  const inCart = pack
+    ? (s.lines.find((l) => l.variantId === pack.id)?.quantity ?? 0)
+    : 0;
   if (!pack) return null;
-  return (
-    <Card className="group relative flex flex-col overflow-hidden rounded-2xl border-border bg-white shadow-none transition-all hover:border-slate-300 hover:shadow-md">
-      <div className="relative p-2.5 pb-0">
-        <Link
-          className="relative block aspect-4/3 overflow-hidden rounded-xl bg-slate-100"
-          href={`/products/${p.slug}`}
-        >
-          <ProductImage product={p} />
-          {pack.stock <= 0 && (
-            <Badge
-              variant="destructive"
-              className="absolute bottom-2 left-2 text-[11px]"
-            >
-              Out of stock
-            </Badge>
-          )}
-          {pack.stock > 0 && pack.stock <= 5 && (
-            <Badge
-              variant="secondary"
-              className="absolute bottom-2 left-2 bg-amber-100 text-amber-800 border-amber-200 text-[11px]"
-            >
-              Only {pack.stock} left
-            </Badge>
-          )}
-        </Link>
-        <button
-          type="button"
-          className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full border border-slate-200/80 bg-white/90 text-slate-600 shadow-xs backdrop-blur-sm transition-colors hover:bg-white hover:text-rose-600"
-          aria-label={`Save ${p.name} to wishlist`}
-          onClick={() => {
-            if (!session) {
-              router.push("/login");
-              return;
-            }
-            void api(`wishlist/${p.id}`, "PUT", {})
-              .then(() => s.notify("Added to wishlist"))
-              .catch((e) => s.notify(e.message));
-          }}
-        >
-          <Heart size={15} />
-        </button>
-      </div>
 
-      <div className="flex flex-1 flex-col gap-2.5 p-4 pt-3">
-        {catName && (
-          <span className="w-fit rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
-            {catName}
+  const outOfStock = !pack.active || pack.stock <= 0;
+
+  return (
+    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#e8eaed] bg-white transition-all hover:border-[#d1d5db] hover:shadow-[0_6px_24px_rgba(17,24,39,0.06)]">
+      {/* Full-bleed crisp photo */}
+      <Link
+        href={`/products/${p.slug}`}
+        className="relative block aspect-4/3 overflow-hidden bg-[#f4f5f7]"
+      >
+        <ProductImage product={p} />
+        {outOfStock && (
+          <span className="absolute inset-x-0 bottom-0 bg-slate-900/75 py-1 text-center text-[11px] font-semibold text-white">
+            Out of stock
           </span>
         )}
-        <Link href={`/products/${p.slug}`} className="block">
-          <h3 className="m-0 text-base font-semibold leading-snug text-slate-900 transition-colors group-hover:text-emerald-700">
-            {p.name}
-          </h3>
-        </Link>
+        {!outOfStock && pack.stock <= 5 && (
+          <span className="absolute left-2.5 bottom-2.5 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+            Only {pack.stock} left
+          </span>
+        )}
+      </Link>
+
+      {/* Subtle floating wishlist icon */}
+      <button
+        type="button"
+        aria-label={`Save ${p.name} to wishlist`}
+        onClick={() => {
+          if (!session) {
+            router.push("/login");
+            return;
+          }
+          void api(`wishlist/${p.id}`, "PUT", {})
+            .then(() => s.notify("Added to wishlist"))
+            .catch((e) => s.notify(e.message));
+        }}
+        className="absolute right-2.5 top-2.5 grid h-8 w-8 place-items-center rounded-full bg-white/95 text-slate-500 shadow-sm transition-colors hover:text-rose-500"
+      >
+        <Heart size={15} />
+      </button>
+
+      {/* Clean card content */}
+      <div className="flex flex-1 flex-col p-3 gap-2">
+        <div className="space-y-0.5">
+          {catName && (
+            <span className="block text-[11px] font-medium text-slate-400">
+              {catName}
+            </span>
+          )}
+          <Link href={`/products/${p.slug}`}>
+            <h3 className="m-0 text-[14px] font-semibold leading-snug text-slate-900 line-clamp-1 group-hover:text-[#0c831f] transition-colors">
+              {p.name}
+            </h3>
+          </Link>
+        </div>
+
+        {/* Soft borderless pack selector */}
         <select
           aria-label={`${p.name} pack size`}
           value={packId}
           onChange={(e) => setPack(e.target.value)}
-          className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-700 outline-none focus:border-emerald-600"
+          className="h-8 w-full rounded-lg bg-[#f4f5f7] px-2.5 text-xs font-medium text-slate-700 border border-transparent focus:border-[#0c831f] focus:bg-white outline-none transition-colors"
         >
           {p.variants.map((v) => (
             <option
@@ -139,32 +143,66 @@ export function ProductCard({ product: p }: { product: Product }) {
           ))}
         </select>
 
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-          <div className="min-w-0">
-            <strong className="block text-base font-bold tabular-nums text-slate-900">
+        {/* Price + Blinkit/Instamart style ADD button / live stepper */}
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
+          <div className="min-w-0 leading-tight">
+            <strong className="block text-[14px] sm:text-[15px] font-bold tabular-nums text-slate-900">
               {money(price(pack))}
             </strong>
             {pack.salePaise !== null && (
-              <del className="block text-xs tabular-nums text-slate-400">
+              <del className="block text-[11px] tabular-nums text-slate-400">
                 {money(pack.pricePaise)}
               </del>
             )}
           </div>
-          <Button
-            aria-label={`Add ${p.name} to cart`}
-            disabled={s.busy || !pack.active || pack.stock === 0}
-            onClick={() => {
-              void s.add(pack.id).catch(() => {});
-            }}
-            className="h-9 rounded-lg px-3.5 text-xs font-semibold"
-          >
-            <Plus size={15} /> Add
-          </Button>
+
+          {inCart > 0 && !outOfStock ? (
+            <div className="inline-flex items-center h-8 rounded-lg bg-[#0c831f] text-white overflow-hidden shrink-0">
+              <button
+                type="button"
+                disabled={s.busy}
+                aria-label={`Decrease ${p.name}`}
+                onClick={() => {
+                  void s.change(pack.id, inCart - 1).catch(() => {});
+                }}
+                className="grid h-8 w-7 place-items-center hover:bg-[#0a6c19] transition-colors"
+              >
+                <Minus size={13} strokeWidth={2.5} />
+              </button>
+              <span className="min-w-5 text-center text-xs font-bold tabular-nums">
+                {inCart}
+              </span>
+              <button
+                type="button"
+                disabled={s.busy || inCart >= pack.stock}
+                aria-label={`Add ${p.name} to cart`}
+                onClick={() => {
+                  void s.add(pack.id).catch(() => {});
+                }}
+                className="grid h-8 w-7 place-items-center hover:bg-[#0a6c19] transition-colors"
+              >
+                <Plus size={13} strokeWidth={2.5} />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              aria-label={`Add ${p.name} to cart`}
+              disabled={s.busy || outOfStock}
+              onClick={() => {
+                void s.add(pack.id).catch(() => {});
+              }}
+              className="inline-flex items-center justify-center gap-1 h-8 px-2.5 sm:px-3.5 rounded-lg border border-[#0c831f] bg-[#f4fbf5] text-[#0c831f] text-xs font-bold tracking-wide hover:bg-[#0c831f] hover:text-white transition-colors disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400 shrink-0"
+            >
+              <Plus size={13} strokeWidth={2.5} /> ADD
+            </button>
+          )}
         </div>
       </div>
-    </Card>
+    </article>
   );
 }
+
 const icons = [
   Carrot,
   Milk,
@@ -177,258 +215,279 @@ const icons = [
   ChefHat,
   SprayCan,
 ];
+
 export function Home() {
   const s = useStore();
+  const [activeTab, setActiveTab] = useState<
+    "staples" | "produce" | "grains" | "snacks"
+  >("staples");
   const topRecipes = s.recipes.slice(0, 3);
-  const staples = ["tomato", "everyday-rice", "milk", "onion"]
-    .map((slug) => s.products.find((p) => p.slug === slug))
-    .filter((p): p is Product => !!p);
-  const produce = s.products.filter((p) => p.categoryId === "produce").slice(0, 4);
-  const grains = s.products.filter((p) => p.categoryId === "grains").slice(0, 4);
-  const snacks = s.products.filter((p) => p.categoryId === "snacks").slice(0, 4);
+  const [recipeSlug, setRecipeSlug] = useState(topRecipes[0]?.slug ?? "");
+  const activeRecipe =
+    topRecipes.find((r) => r.slug === recipeSlug) ?? topRecipes[0];
+
+  const tabs = {
+    staples: {
+      label: "Essentials",
+      items: ["tomato", "everyday-rice", "milk", "onion", "eggs"]
+        .map((slug) => s.products.find((p) => p.slug === slug))
+        .filter((p): p is Product => !!p),
+    },
+    produce: {
+      label: "Produce",
+      items: s.products.filter((p) => p.categoryId === "produce").slice(0, 5),
+    },
+    grains: {
+      label: "Grains",
+      items: s.products.filter((p) => p.categoryId === "grains").slice(0, 5),
+    },
+    snacks: {
+      label: "Snacks",
+      items: s.products.filter((p) => p.categoryId === "snacks").slice(0, 5),
+    },
+  };
 
   return (
-    <div id="content" className="container py-8 space-y-12">
-      {/* Clean, structured storefront hero */}
-      <section className="grid gap-8 lg:grid-cols-12 items-center rounded-2xl border border-border bg-white p-6 sm:p-10 shadow-xs">
+    <div id="content" className="container py-6 sm:py-8 space-y-10">
+      {/* Clean modern grocery hero banner */}
+      <section className="grid gap-8 lg:grid-cols-12 items-center rounded-3xl bg-gradient-to-br from-[#f0f9f1] via-[#f7fcf8] to-[#eef6f0] border border-[#dcefe0] p-6 sm:p-10">
         <div className="lg:col-span-7 space-y-5">
-          <Badge variant="secondary" className="bg-emerald-50 text-emerald-800 border-emerald-200 font-medium px-3 py-1">
-            <Leaf size={14} className="mr-1.5" /> FreshCart Grocery &amp; Meal Planner
-          </Badge>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#0c831f] border border-[#c6e9ca]">
+            <Sparkles size={13} /> Exact-pack grocery planning
+          </span>
           <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 leading-[1.1] m-0">
             Good food, planned to the exact pack
           </h1>
-          <p className="text-base sm:text-lg text-slate-600 max-w-xl leading-relaxed m-0">
-            Shop everyday groceries, convert any recipe into a ready-to-buy pack list, and compare smart swaps against your weekly budget.
+          <p className="text-sm sm:text-base text-slate-600 max-w-lg leading-relaxed m-0">
+            Turn any recipe into a ready-to-shop list, swap brands for real net
+            savings, and keep your weekly grocery budget under control.
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link className="button" href="/shop">
-              Shop all groceries <ArrowRight size={16} />
+            <Link className="button h-11 px-6" href="/shop">
+              Shop groceries <ArrowRight size={16} />
             </Link>
-            <Link className="button secondary" href="/recipes">
+            <Link className="button secondary h-11 px-5" href="/recipes">
               <ChefHat size={16} /> Browse recipes
             </Link>
           </div>
-          <div className="flex flex-wrap items-center gap-6 pt-2 text-xs font-medium text-slate-500">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs font-medium text-slate-500">
             <span className="inline-flex items-center gap-1.5">
-              <ShoppingBasket size={15} className="text-emerald-600" /> 100+ fresh essentials
+              <Check size={14} className="text-[#0c831f]" /> 100 real-photo
+              essentials
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <ChefHat size={15} className="text-orange-600" /> Auto-rounded pack sizes
+              <Check size={14} className="text-[#0c831f]" /> Smart swap engine
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Wallet size={15} className="text-blue-600" /> Whole-basket budget meter
+              <Check size={14} className="text-[#0c831f]" /> Free delivery over
+              ₹499
             </span>
           </div>
         </div>
 
-        {/* Interactive shadcn Card + Tabs for Recipe Quick-Shop */}
-        <div className="lg:col-span-5">
-          <Card className="border-border shadow-sm bg-white">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-base font-semibold">Quick Recipe to Cart</CardTitle>
-                <Badge variant="outline" className="text-emerald-700 border-emerald-200 bg-emerald-50/60">
-                  Live packs
-                </Badge>
+        {/* Crisp interactive Recipe Quick-Shop card */}
+        {activeRecipe && (
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl border border-[#e2e8e3] bg-white p-5 shadow-[0_8px_30px_rgba(12,131,31,0.06)] space-y-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 m-0">
+                    Quick recipe to cart
+                  </h2>
+                  <p className="text-xs text-slate-500 m-0 mt-0.5">
+                    Pick a meal to preview pack prices
+                  </p>
+                </div>
+                <span className="rounded-full bg-[#f0f9f1] px-2.5 py-0.5 text-[11px] font-semibold text-[#0c831f]">
+                  {activeRecipe.ingredients.length} items
+                </span>
               </div>
-              <CardDescription>
-                Preview ingredients rounded to store pack sizes
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              {topRecipes.length > 0 && (
-                <Tabs defaultValue={topRecipes[0].slug} className="w-full">
-                  <TabsList className="grid w-full grid-cols-3 mb-3 bg-slate-100">
-                    {topRecipes.map((r) => (
-                      <TabsTrigger key={r.id} value={r.slug} className="text-xs truncate">
-                        {r.name}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-                  {topRecipes.map((r) => {
-                    const matched = r.ingredients
-                      .slice(0, 4)
-                      .map((ing) =>
-                        s.products.find((p) => p.ingredientKey === ing.ingredientKey),
-                      )
-                      .filter((p): p is Product => !!p);
+
+              <div className="flex gap-1.5 rounded-xl bg-[#f4f5f7] p-1">
+                {topRecipes.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => setRecipeSlug(r.slug)}
+                    className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold truncate transition-colors ${
+                      r.slug === activeRecipe.slug
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    {r.name}
+                  </button>
+                ))}
+              </div>
+
+              <div className="space-y-1.5">
+                {activeRecipe.ingredients
+                  .slice(0, 4)
+                  .map((ing) =>
+                    s.products.find(
+                      (p) => p.ingredientKey === ing.ingredientKey,
+                    ),
+                  )
+                  .filter((p): p is Product => !!p)
+                  .map((p) => {
+                    const v = p.variants[0];
+                    if (!v) return null;
                     return (
-                      <TabsContent key={r.id} value={r.slug} className="mt-0 space-y-2">
-                        {matched.map((p) => {
-                          const v = p.variants[0];
-                          if (!v) return null;
-                          return (
-                            <Link
-                              key={p.id}
-                              href={`/products/${p.slug}`}
-                              className="flex items-center gap-3 p-2 rounded-lg border border-transparent hover:border-slate-200 hover:bg-slate-50 transition-colors"
-                            >
-                              <img
-                                src={p.imagePath}
-                                alt={p.name}
-                                className="w-10 h-10 rounded-md object-cover bg-slate-100 shrink-0"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <div className="text-sm font-medium text-slate-900 truncate">
-                                  {p.name}
-                                </div>
-                                <div className="text-xs text-slate-500">
-                                  {v.packSize} {v.unit.toLowerCase()}
-                                </div>
-                              </div>
-                              <div className="text-sm font-semibold tabular-nums text-slate-900">
-                                {money(price(v))}
-                              </div>
-                            </Link>
-                          );
-                        })}
-                        <Separator className="my-2" />
-                        <Link
-                          href={`/recipes/${r.slug}`}
-                          className="flex items-center justify-between w-full px-3 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-sm font-semibold transition-colors"
-                        >
-                          <span>Customize {r.name} &amp; add to cart</span>
-                          <ArrowRight size={15} />
-                        </Link>
-                      </TabsContent>
+                      <Link
+                        key={p.id}
+                        href={`/products/${p.slug}`}
+                        className="flex items-center gap-3 rounded-xl p-1.5 hover:bg-[#f4f5f7] transition-colors"
+                      >
+                        <img
+                          src={p.imagePath}
+                          alt={p.name}
+                          className="h-10 w-10 rounded-lg object-cover bg-[#f4f5f7] shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="text-[13px] font-semibold text-slate-900 truncate">
+                            {p.name}
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            {v.packSize} {v.unit.toLowerCase()}
+                          </div>
+                        </div>
+                        <span className="text-[13px] font-bold tabular-nums text-slate-900">
+                          {money(price(v))}
+                        </span>
+                      </Link>
                     );
                   })}
-                </Tabs>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+              </div>
+
+              <Link
+                href={`/recipes/${activeRecipe.slug}`}
+                className="flex items-center justify-between w-full rounded-xl bg-[#0c831f] hover:bg-[#0a6c19] px-4 py-2.5 text-xs font-semibold text-white transition-colors"
+              >
+                <span>Open {activeRecipe.name} shopping list</span>
+                <ArrowRight size={15} />
+              </Link>
+            </div>
+          </div>
+        )}
       </section>
 
-      {/* Shop by Aisle */}
-      <section className="space-y-5">
+      {/* Shop by aisle */}
+      <section className="space-y-4">
         <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 m-0">
-              Shop by aisle
-            </h2>
-            <p className="text-sm text-slate-500 mt-1 mb-0">
-              Fresh produce, pantry staples, dairy, and daily essentials
-            </p>
-          </div>
+          <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 m-0">
+            Shop by aisle
+          </h2>
           <Link
             href="/shop"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#0c831f] hover:underline whitespace-nowrap shrink-0"
           >
-            View all <ArrowRight size={15} />
+            View all <ArrowRight size={14} />
           </Link>
         </div>
-        <div className="category-grid">
+        <div className="category-strip">
           {s.categories.map((c, i) => {
             const Icon = icons[i] ?? ShoppingBasket;
             return (
-              <Link key={c.id} href={`/shop?category=${c.id}`}>
-                <div className="category-icon">
-                  <Icon size={24} strokeWidth={1.6} />
+              <Link
+                key={c.id}
+                href={`/shop?category=${c.id}`}
+                className="group flex flex-col items-center gap-2 text-center"
+              >
+                <div className="grid h-14 w-14 sm:h-16 sm:w-16 place-items-center rounded-2xl bg-[#f4f5f7] text-slate-700 transition-colors group-hover:bg-[#f0f9f1] group-hover:text-[#0c831f]">
+                  <Icon size={22} strokeWidth={1.7} />
                 </div>
-                <span>{c.name}</span>
+                <span className="text-[12px] font-medium text-slate-700 leading-tight group-hover:text-[#0c831f]">
+                  {c.name}
+                </span>
               </Link>
             );
           })}
         </div>
       </section>
 
-      {/* Tabbed Product Shelf */}
+      {/* Tabbed product shelves */}
       <section className="space-y-5">
-        <Tabs defaultValue="staples" className="w-full">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 m-0">
-                Everyday favourites
-              </h2>
-              <p className="text-sm text-slate-500 mt-1 mb-0">
-                Real pack sizes with transparent unit pricing
-              </p>
-            </div>
-            <TabsList className="bg-slate-100 w-fit">
-              <TabsTrigger value="staples">Essentials</TabsTrigger>
-              <TabsTrigger value="produce">Produce</TabsTrigger>
-              <TabsTrigger value="grains">Grains</TabsTrigger>
-              <TabsTrigger value="snacks">Snacks</TabsTrigger>
-            </TabsList>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 m-0">
+              Everyday favourites
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 m-0 mt-0.5">
+              Tap ADD to build your basket right from the shelf
+            </p>
           </div>
-          <TabsContent value="staples" className="mt-0">
-            <div className="product-grid">
-              {staples.map((p) => (
-                <ProductCard key={p.id} product={p} />
-              ))}
-            </div>
-          </TabsContent>
-          <TabsContent value="produce" className="mt-0">
-            <div className="product-grid">
-              {produce.map((p) => (
-                <ProductCard key={p.id} product={p} />
-              ))}
-            </div>
-          </TabsContent>
-          <TabsContent value="grains" className="mt-0">
-            <div className="product-grid">
-              {grains.map((p) => (
-                <ProductCard key={p.id} product={p} />
-              ))}
-            </div>
-          </TabsContent>
-          <TabsContent value="snacks" className="mt-0">
-            <div className="product-grid">
-              {snacks.map((p) => (
-                <ProductCard key={p.id} product={p} />
-              ))}
-            </div>
-          </TabsContent>
-        </Tabs>
+          <div className="flex gap-1 rounded-xl bg-[#f4f5f7] p-1 w-fit">
+            {(Object.keys(tabs) as (keyof typeof tabs)[]).map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setActiveTab(key)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === key
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-500 hover:text-slate-900"
+                }`}
+              >
+                {tabs[key].label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="product-grid">
+          {tabs[activeTab].items.map((p) => (
+            <ProductCard key={p.id} product={p} />
+          ))}
+        </div>
       </section>
 
-      {/* Smart Features */}
-      <section className="grid gap-6 md:grid-cols-2">
-        <Card className="border-emerald-200 bg-emerald-50/50">
-          <CardHeader>
-            <div className="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 grid place-items-center mb-2">
-              <ChefHat size={20} />
-            </div>
-            <CardTitle className="text-xl">Recipe to Cart</CardTitle>
-            <CardDescription className="text-slate-600">
-              Scale servings, toggle off ingredients you already have in your pantry, and add the exact required packs in one click.
-            </CardDescription>
-          </CardHeader>
-          <CardFooter>
-            <Link
-              href="/recipes"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
-            >
-              Explore recipes <ArrowRight size={15} />
-            </Link>
-          </CardFooter>
-        </Card>
+      {/* Feature callouts */}
+      <section className="grid gap-5 md:grid-cols-2">
+        <Link
+          href="/recipes"
+          className="group rounded-2xl border border-[#e8eaed] bg-white p-6 hover:border-[#c6e9ca] hover:bg-[#fafdfb] transition-all flex items-start gap-4"
+        >
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#f0f9f1] text-[#0c831f]">
+            <ChefHat size={22} />
+          </span>
+          <div className="space-y-1.5">
+            <h3 className="text-base font-bold text-slate-900 m-0 group-hover:text-[#0c831f]">
+              Recipe to Cart
+            </h3>
+            <p className="text-sm text-slate-600 m-0 leading-relaxed">
+              Scale servings, untick items already in your pantry, and add the
+              exact rounded packs in one click.
+            </p>
+            <span className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-[#0c831f]">
+              Explore 10 recipes <ArrowRight size={13} />
+            </span>
+          </div>
+        </Link>
 
-        <Card className="border-orange-200 bg-orange-50/50">
-          <CardHeader>
-            <div className="w-10 h-10 rounded-lg bg-orange-100 text-orange-700 grid place-items-center mb-2">
-              <Wallet size={20} />
-            </div>
-            <CardTitle className="text-xl">Smart Budget &amp; Swaps</CardTitle>
-            <CardDescription className="text-slate-600">
-              Set a basket budget and compare lower-cost swaps after delivery thresholds and coupon rules are calculated.
-            </CardDescription>
-          </CardHeader>
-          <CardFooter>
-            <Link
-              href="/cart"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-orange-700 hover:text-orange-800"
-            >
-              Open smart budget <ArrowRight size={15} />
-            </Link>
-          </CardFooter>
-        </Card>
+        <Link
+          href="/cart"
+          className="group rounded-2xl border border-[#e8eaed] bg-white p-6 hover:border-[#fde68a] hover:bg-[#fffdf7] transition-all flex items-start gap-4"
+        >
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#fffbeb] text-[#b45309]">
+            <Wallet size={22} />
+          </span>
+          <div className="space-y-1.5">
+            <h3 className="text-base font-bold text-slate-900 m-0 group-hover:text-[#b45309]">
+              Smart Budget &amp; Swaps
+            </h3>
+            <p className="text-sm text-slate-600 m-0 leading-relaxed">
+              Set a basket limit and compare lower-cost swaps after delivery
+              thresholds and coupons are calculated.
+            </p>
+            <span className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-[#b45309]">
+              Open smart budget <ArrowRight size={13} />
+            </span>
+          </div>
+        </Link>
       </section>
     </div>
   );
 }
+
 export function Shop() {
   const s = useStore(),
     query = useSearchParams(),
@@ -438,6 +497,7 @@ export function Shop() {
     sort = query.get("sort") ?? "name",
     max = query.get("max") ?? "",
     min = query.get("min") ?? "";
+
   const list = s.products
     .filter(
       (p) =>
@@ -456,81 +516,123 @@ export function Shop() {
             Math.min(...b.variants.map(price))) *
           (sort === "price-desc" ? -1 : 1),
     );
+
   const update = (key: string, value: string) => {
     const params = new URLSearchParams(query);
     if (value) params.set(key, value);
     else params.delete(key);
     router.replace(`/shop?${params}`);
   };
+  const hasFilters = Boolean(q || category || max || min);
+
   return (
-    <div id="content" className="container py-8 space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div id="content" className="container py-6 sm:py-8 space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-emerald-700 m-0">
-            FreshCart catalogue
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mt-1 mb-0">
-            Shop groceries
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 m-0">
+            {category
+              ? (s.categories.find((c) => c.id === category)?.name ??
+                "Shop groceries")
+              : "Shop groceries"}
           </h1>
+          <p className="text-sm text-slate-500 mt-1 m-0">
+            {list.length} {list.length === 1 ? "product" : "products"} available
+          </p>
         </div>
-        <Badge variant="secondary" className="tabular-nums px-3 py-1 text-xs">
-          {list.length} products
-        </Badge>
+        {hasFilters && (
+          <Link
+            href="/shop"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#f4f5f7] px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 transition-colors"
+          >
+            <X size={13} /> Clear filters
+          </Link>
+        )}
       </div>
 
-      <Card className="border-border bg-white p-4 shadow-xs rounded-2xl">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
-          <div className="space-y-1.5">
-            <Label htmlFor="shop-search">Search</Label>
-            <Input
-              id="shop-search"
+      {/* Category quick-filter pills */}
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        <button
+          type="button"
+          onClick={() => update("category", "")}
+          className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            !category
+              ? "bg-[#0c831f] text-white"
+              : "bg-[#f4f5f7] text-slate-600 hover:text-slate-900"
+          }`}
+        >
+          All
+        </button>
+        {s.categories.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => update("category", c.id)}
+            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              category === c.id
+                ? "bg-[#0c831f] text-white"
+                : "bg-[#f4f5f7] text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            {c.name}
+          </button>
+        ))}
+      </div>
+
+      {/* Clean borderless soft-filled filter bar */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
+        <label className="space-y-1.5 block">
+          <span className="text-xs font-medium text-slate-500">Search</span>
+          <div className="flex items-center gap-2 h-10 px-3 rounded-xl bg-[#f4f5f7] border border-transparent focus-within:bg-white focus-within:border-[#0c831f] transition-colors">
+            <Search size={15} className="text-slate-400 shrink-0" />
+            <input
               value={q}
               onChange={(e) => update("q", e.target.value)}
               placeholder="Rice, milk, tomatoes…"
+              className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 outline-none"
             />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="shop-category">Category</Label>
-            <select
-              id="shop-category"
-              value={category}
-              onChange={(e) => update("category", e.target.value)}
-              className="h-9 w-full rounded-md border border-input bg-white px-3 text-sm text-slate-900 outline-none focus:border-emerald-600"
-            >
-              <option value="">All categories</option>
-              {s.categories.map((c) => (
-                <option value={c.id} key={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="shop-max">Maximum price (₹)</Label>
-            <Input
-              id="shop-max"
-              type="number"
-              min="0"
-              value={max}
-              onChange={(e) => update("max", e.target.value)}
-              placeholder="Any price"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="shop-sort">Sort</Label>
-            <select
-              id="shop-sort"
-              value={sort}
-              onChange={(e) => update("sort", e.target.value)}
-              className="h-9 w-full rounded-md border border-input bg-white px-3 text-sm text-slate-900 outline-none focus:border-emerald-600"
-            >
-              <option value="name">Name</option>
-              <option value="price-asc">Price: low to high</option>
-              <option value="price-desc">Price: high to low</option>
-            </select>
-          </div>
-        </div>
-      </Card>
+        </label>
+        <label className="space-y-1.5 block">
+          <span className="text-xs font-medium text-slate-500">Category</span>
+          <select
+            value={category}
+            onChange={(e) => update("category", e.target.value)}
+            className="h-10 w-full rounded-xl bg-[#f4f5f7] px-3 text-sm font-medium text-slate-800 border border-transparent focus:bg-white focus:border-[#0c831f] outline-none transition-colors"
+          >
+            <option value="">All categories</option>
+            {s.categories.map((c) => (
+              <option value={c.id} key={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-1.5 block">
+          <span className="text-xs font-medium text-slate-500">
+            Maximum price (₹)
+          </span>
+          <input
+            type="number"
+            min="0"
+            value={max}
+            onChange={(e) => update("max", e.target.value)}
+            placeholder="Any price"
+            className="h-10 w-full rounded-xl bg-[#f4f5f7] px-3 text-sm text-slate-900 placeholder:text-slate-400 border border-transparent focus:bg-white focus:border-[#0c831f] outline-none transition-colors"
+          />
+        </label>
+        <label className="space-y-1.5 block">
+          <span className="text-xs font-medium text-slate-500">Sort</span>
+          <select
+            value={sort}
+            onChange={(e) => update("sort", e.target.value)}
+            className="h-10 w-full rounded-xl bg-[#f4f5f7] px-3 text-sm font-medium text-slate-800 border border-transparent focus:bg-white focus:border-[#0c831f] outline-none transition-colors"
+          >
+            <option value="name">Name</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+          </select>
+        </label>
+      </div>
 
       {list.length ? (
         <div className="product-grid">
@@ -539,114 +641,233 @@ export function Shop() {
           ))}
         </div>
       ) : (
-        <Card className="border-border bg-white p-12 text-center shadow-xs">
-          <h2 className="text-xl font-semibold text-slate-900">
+        <div className="rounded-2xl border border-[#e8eaed] bg-[#f9fafb] p-12 text-center space-y-3">
+          <h2 className="text-lg font-bold text-slate-900 m-0">
             No groceries found
           </h2>
-          <p className="text-sm text-slate-500 mt-1 mb-4">
+          <p className="text-sm text-slate-500 m-0">
             Try a different search or clear your filters.
           </p>
-          <Link className="button" href="/shop">
-            Clear filters
-          </Link>
-        </Card>
+          <div className="pt-2">
+            <Link className="button" href="/shop">
+              Clear filters
+            </Link>
+          </div>
+        </div>
       )}
     </div>
   );
 }
+
 export function ProductDetail({ slug }: { slug: string }) {
   const s = useStore(),
+    { data: session } = useSession(),
+    router = useRouter(),
     p = s.products.find((p) => p.slug === slug);
   const [packId, setPack] = useState(p?.variants[0]?.id ?? "");
+
   if (!p)
     return (
-      <div className="container py-12">
-        <h1>Product unavailable</h1>
-        <Link href="/shop" className="text-emerald-700 font-semibold underline">
+      <div className="container py-16 text-center space-y-4">
+        <h1 className="text-2xl font-bold text-slate-900">
+          Product unavailable
+        </h1>
+        <Link href="/shop" className="button">
           Return to groceries
         </Link>
       </div>
     );
+
   const pack = p.variants.find((v) => v.id === packId) ?? p.variants[0];
   const catName = s.categories.find((c) => c.id === p.categoryId)?.name;
+  const inCart = pack
+    ? (s.lines.find((l) => l.variantId === pack.id)?.quantity ?? 0)
+    : 0;
+  const related = s.products
+    .filter((item) => item.categoryId === p.categoryId && item.id !== p.id)
+    .slice(0, 5);
+
   return (
-    <div id="content" className="container py-8 space-y-6">
-      <Link
-        href="/shop"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900"
-      >
-        Groceries / {p.name}
-      </Link>
-      <div className="grid gap-8 lg:grid-cols-12 items-start">
-        <Card className="lg:col-span-6 overflow-hidden rounded-2xl border-border bg-slate-50 p-3 shadow-xs">
-          <div className="aspect-4/3 overflow-hidden rounded-xl bg-white">
-            <ProductImage product={p} />
-          </div>
-        </Card>
-        <Card className="lg:col-span-6 border-border bg-white p-6 sm:p-8 shadow-xs space-y-5">
-          {catName && (
-            <Badge
-              variant="secondary"
-              className="bg-emerald-50 text-emerald-700 border-emerald-200 w-fit"
+    <div id="content" className="container py-6 sm:py-8 space-y-10">
+      <nav className="flex items-center gap-2 text-xs font-medium text-slate-500">
+        <Link href="/shop" className="hover:text-slate-900">
+          Groceries
+        </Link>
+        {catName && (
+          <>
+            <span>/</span>
+            <Link
+              href={`/shop?category=${p.categoryId}`}
+              className="hover:text-slate-900"
             >
               {catName}
-            </Badge>
-          )}
-          <div className="space-y-2">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 m-0">
+            </Link>
+          </>
+        )}
+        <span>/</span>
+        <span className="text-slate-900">{p.name}</span>
+      </nav>
+
+      <div className="grid gap-8 lg:grid-cols-12 items-start">
+        <div className="lg:col-span-6 overflow-hidden rounded-3xl bg-[#f4f5f7] border border-[#e8eaed] aspect-4/3">
+          <ProductImage product={p} />
+        </div>
+
+        <div className="lg:col-span-6 space-y-6">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {catName && (
+                <span className="rounded-full bg-[#f4f5f7] px-3 py-1 text-xs font-semibold text-slate-700">
+                  {catName}
+                </span>
+              )}
+              {pack && (
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    pack.stock > 0
+                      ? "bg-[#f0f9f1] text-[#0c831f]"
+                      : "bg-red-50 text-red-600"
+                  }`}
+                >
+                  {pack.stock > 0 ? `${pack.stock} in stock` : "Out of stock"}
+                </span>
+              )}
+            </div>
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900 m-0">
               {p.name}
             </h1>
             <p className="text-sm sm:text-base text-slate-600 m-0 leading-relaxed">
               {p.description}
             </p>
           </div>
+
           {pack && (
-            <div className="space-y-4 pt-2 border-t border-slate-100">
-              <div className="space-y-1.5">
-                <Label htmlFor="detail-pack">Pack size</Label>
-                <select
-                  id="detail-pack"
-                  value={pack.id}
-                  onChange={(e) => setPack(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm font-medium text-slate-900"
-                >
-                  {p.variants.map((v) => (
-                    <option
-                      key={v.id}
-                      value={v.id}
-                      disabled={!v.active || v.stock === 0}
-                    >
-                      {v.packSize} {v.unit.toLowerCase()}
-                      {v.stock === 0 ? " — unavailable" : ""}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <strong className="text-2xl font-bold tabular-nums text-slate-900">
+            <div className="rounded-2xl border border-[#e8eaed] bg-white p-5 space-y-5">
+              <div>
+                <span className="text-xs font-medium text-slate-500 block mb-1">
+                  Price for {pack.packSize} {pack.unit.toLowerCase()}
+                </span>
+                <div className="flex items-baseline gap-2.5">
+                  <strong className="text-3xl font-bold tabular-nums text-slate-900">
                     {money(price(pack))}
                   </strong>
                   {pack.salePaise !== null && (
-                    <del className="ml-2 text-sm tabular-nums text-slate-400">
+                    <del className="text-sm tabular-nums text-slate-400">
                       {money(pack.pricePaise)}
                     </del>
                   )}
                 </div>
-                <Button
+              </div>
+
+              <div className="space-y-2">
+                <span className="text-xs font-semibold text-slate-600 block">
+                  Select pack size
+                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {p.variants.map((v) => {
+                    const selected = v.id === pack.id;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        disabled={!v.active || v.stock === 0}
+                        onClick={() => setPack(v.id)}
+                        className={`flex flex-col items-start rounded-xl border p-3 text-left transition-colors ${
+                          selected
+                            ? "border-[#0c831f] bg-[#f0f9f1] text-[#0c831f]"
+                            : "border-[#e8eaed] bg-white text-slate-900 hover:border-slate-300"
+                        } disabled:opacity-40`}
+                      >
+                        <span className="text-xs font-bold">
+                          {v.packSize} {v.unit.toLowerCase()}
+                        </span>
+                        <span
+                          className={`text-xs tabular-nums ${
+                            selected ? "text-[#0c831f]/80" : "text-slate-500"
+                          }`}
+                        >
+                          {v.stock === 0 ? "Unavailable" : money(price(v))}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
                   disabled={s.busy || !pack.active || pack.stock === 0}
                   onClick={() => {
                     void s.add(pack.id).catch(() => {});
                   }}
-                  className="h-10 px-6"
+                  className="button flex-1 h-11"
                 >
-                  <Plus size={16} /> Add to cart
-                </Button>
+                  <Plus size={16} />{" "}
+                  {inCart > 0 ? `Add another (${inCart} in cart)` : "Add to cart"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!session) {
+                      router.push("/login");
+                      return;
+                    }
+                    void api(`wishlist/${p.id}`, "PUT", {})
+                      .then(() => s.notify("Added to wishlist"))
+                      .catch((e) => s.notify(e.message));
+                  }}
+                  className="button secondary h-11 px-5"
+                >
+                  <Heart size={16} /> Save
+                </button>
               </div>
             </div>
           )}
-        </Card>
+
+          <div className="grid grid-cols-3 gap-3 text-xs">
+            <div className="rounded-xl bg-[#f4f5f7] p-3.5 text-slate-600">
+              <strong className="block text-slate-900 mb-0.5">
+                Exact packs
+              </strong>
+              Clear unit pricing
+            </div>
+            <div className="rounded-xl bg-[#f4f5f7] p-3.5 text-slate-600">
+              <strong className="block text-slate-900 mb-0.5">
+                Budget ready
+              </strong>
+              Live swap alerts
+            </div>
+            <div className="rounded-xl bg-[#f4f5f7] p-3.5 text-slate-600">
+              <strong className="block text-slate-900 mb-0.5">
+                Recipe linked
+              </strong>
+              Auto-scaled qty
+            </div>
+          </div>
+        </div>
       </div>
+
+      {related.length > 0 && (
+        <section className="space-y-4 pt-6 border-t border-[#e8eaed]">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold tracking-tight text-slate-900 m-0">
+              More in {catName ?? "this aisle"}
+            </h2>
+            <Link
+              href={`/shop?category=${p.categoryId}`}
+              className="text-xs font-semibold text-[#0c831f] hover:underline"
+            >
+              View aisle →
+            </Link>
+          </div>
+          <div className="product-grid">
+            {related.map((item) => (
+              <ProductCard key={item.id} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
