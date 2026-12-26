@@ -1,0 +1,42 @@
+{
+  "name": "ai-video-editor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local AI-powered video editing & motion graphics workspace built with Remotion, TypeScript, and Python.",
+  "scripts": {
+    "dev": "remotion studio",
+    "studio": "remotion studio",
+    "build": "remotion bundle",
+    "check": "powershell -ExecutionPolicy Bypass -File scripts/check_environment.ps1",
+    "analyze": ".venv\\Scripts\\python.exe scripts/analyze_video.py",
+    "transcribe": ".venv\\Scripts\\python.exe scripts/transcribe.py",
+    "scenes": ".venv\\Scripts\\python.exe scripts/detect_scenes.py",
+    "silence": ".venv\\Scripts\\python.exe scripts/remove_silence.py",
+    "audio": ".venv\\Scripts\\python.exe scripts/process_audio.py",
+    "frames": ".venv\\Scripts\\python.exe scripts/extract_frames.py",
+    "validate": ".venv\\Scripts\\python.exe scripts/validate_video.py",
+    "render": "powershell -ExecutionPolicy Bypass -File scripts/render.ps1",
+    "render:cuda": "remotion render CudaExplainer output/cuda-explainer.mp4 --codec=h264 --crf=20",
+    "typecheck": "tsc --noEmit",
+    "test": ".venv\\Scripts\\python.exe -m pytest tests/ -v"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.354",
+    "@remotion/captions": "4.0.354",
+    "@remotion/cli": "4.0.354",
+    "@remotion/google-fonts": "4.0.354",
+    "@remotion/media-utils": "4.0.354",
+    "@remotion/player": "4.0.354",
+    "@remotion/renderer": "4.0.354",
+    "@remotion/transitions": "4.0.354",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.354"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.8.0"
+  }
+}

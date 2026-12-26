@@ -1,0 +1,17 @@
+node_modules/
+.venv/
+temp/
+output/*.mp4
+output/*.webm
+metadata/*.json
+transcripts/*.json
+transcripts/*.srt
+transcripts/*.vtt
+public/raw/*
+!public/raw/.gitkeep
+public/processed/*
+!public/processed/.gitkeep
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
